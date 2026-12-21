@@ -91,6 +91,11 @@ td a{display:inline-block;margin-inline-start:8px;font-size:12px;font-weight:400
 .news tr.yr.t td{cursor:default}
 .news tr.sub td{background:color-mix(in srgb,var(--c) 9%,#fff)}
 .news .lo{color:#d32f2f;font-weight:800}
+#lb{position:fixed;inset:0;z-index:99;background:rgba(20,22,26,.88);display:none;flex-direction:column;align-items:center;padding:16px 12px 24px;overflow-y:auto}#lb.on{display:flex}
+#lb .lbh{width:100%;max-width:560px;display:flex;align-items:center;justify-content:space-between;gap:12px;color:#fff;font-size:15px;font-weight:600;margin-bottom:10px}
+#lb button{background:#fff;color:#2d4254;border:0;border-radius:999px;padding:6px 14px;font:inherit;font-size:14px;cursor:pointer}
+#lb img{display:block;width:100%;max-width:560px;height:auto;border-radius:10px;margin:0 auto 12px;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+#lb small{color:#ddd;margin-bottom:10px}
 </style>
 </head>
 <body>
@@ -126,6 +131,7 @@ td a{display:inline-block;margin-inline-start:8px;font-size:12px;font-weight:400
 </div>
 <script>document.write('<script src="data.js?v='+Math.floor(Date.now()/300000)+'"><\/script>')</script>
 <script>document.write('<script src="news.js?v='+Math.floor(Date.now()/300000)+'"><\/script>')</script>
+<script>document.write('<script src="imgs.js?v='+Math.floor(Date.now()/300000)+'"><\/script>')</script>
 <script>
 const D=window.CALMA, B=[["kfar","🌿 כפר המכביה"],["poli","🌊 פולי אורבן"],["dan","🪷 דן פנורמה"],["net","🌸 משותף / כל הרשת"]];
 const P=[["היום",0],["אתמול",1],["השבוע",2],["החודש",3]];
@@ -175,11 +181,15 @@ B.forEach(([id,name])=>{
  document.getElementById("branches").append(a)});
 function setBranch(id){br=id;document.querySelectorAll("#filter button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.b===(br||"")));draw()}
 [["","✨ כל הסניפים"],...B.filter(x=>x[0]!=="net")].forEach(([id,name])=>{const b=el("button",id,name);b.type="button";b.dataset.b=id;b.setAttribute("aria-pressed",!id);b.addEventListener("click",()=>setBranch(id||null));document.getElementById("filter").append(b);if(!id)document.getElementById("filter").append(el("i","brk"))});
+function showAd(n,im){let lb=document.getElementById("lb");if(!lb){lb=el("div");lb.id="lb";lb.addEventListener("click",e=>{if(e.target===lb||e.target.tagName==="BUTTON")lb.classList.remove("on")});document.addEventListener("keydown",e=>{if(e.key==="Escape")lb.classList.remove("on")});document.body.append(lb)}
+ lb.replaceChildren();const h=el("div","lbh");h.append(el("span",null,n),el("button",null,"✕ סגירה"));lb.append(h);
+ if(/סרטון/.test(n))lb.append(el("small",null,"🎬 זו מודעת וידאו, מוצגת תמונה מתוכה"));
+ im.forEach(src=>{const i=document.createElement("img");i.src=src;i.alt=n;i.loading="lazy";lb.append(i)});lb.classList.add("on");lb.scrollTop=0}
 function row(r,old){
  const tr=el("tr");
  const name=el("td",null,r.n);
  name.append(accTag(old));
- if(/^https:\/\//.test(r.p)){const a=el("a",null,"👁️ לצפייה");a.href=r.p;a.target="_blank";a.rel="noopener";name.append(a)}
+ {const im=(window.CALMA_IMG||{})[r.n];if(im&&im.length){const a=el("a",null,"👁️ לצפייה");a.href=im[0];a.addEventListener("click",e=>{e.preventDefault();showAd(r.n,im)});name.append(a)}else if(/^https:\/\//.test(r.p)){const a=el("a",null,"👁️ לצפייה");a.href=r.p;a.target="_blank";a.rel="noopener";name.append(a)}}
  if(r.t){const x=el("div","tot");x.append(el("span",null,"👀 "+num(r.t[0])+" חשיפות"),el("span",null,"👆 "+num(r.t[1])+" לחיצות"),el("small",null,r.since?"מאז "+r.since:"מאז שעלתה"));name.append(x)}
  tr.append(name);
  if(per===null)return tr;
