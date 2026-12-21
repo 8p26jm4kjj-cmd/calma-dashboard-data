@@ -41,6 +41,11 @@ td a{display:inline-block;margin-inline-start:8px;font-size:12px;font-weight:400
 .old{display:inline-block;background:#d32f2f;color:#fff;border-radius:99px;padding:0 9px;font-size:12px;font-weight:800;margin-inline-start:7px;line-height:1.6;vertical-align:middle;white-space:nowrap}
 .new{display:inline-block;background:#ffd600;color:#262626;border-radius:99px;padding:0 9px;font-size:12px;font-weight:800;margin-inline-start:7px;line-height:1.6;vertical-align:middle;white-space:nowrap}
 .fresh{display:inline-block;background:#ffd600;color:#262626;border-radius:99px;padding:0 9px;font-size:12px;font-weight:800;margin-inline-start:7px;line-height:1.6;vertical-align:middle;white-space:nowrap}
+.dst{display:inline-block;color:#1a1a1a;border-radius:99px;padding:1px 10px;font-size:12px;font-weight:800;margin-inline-start:7px;line-height:1.6;vertical-align:middle;white-space:nowrap;border:1.5px solid #fff;animation:glow 2.4s ease-in-out infinite}
+.dst.web{background:#7df9ff;--g:#00e5ff}.dst.wa{background:#69f0ae;--g:#25d366}.dst.call{background:#ffd180;--g:#ff9100}
+@keyframes glow{0%,100%{box-shadow:0 0 4px 1px var(--g),0 0 10px 2px var(--g)}50%{box-shadow:0 0 8px 3px var(--g),0 0 20px 6px var(--g)}}
+@media (prefers-reduced-motion:reduce){.dst{animation:none;box-shadow:0 0 8px 2px var(--g)}}
+td .dst{font-size:11px}
 .up{display:inline-block;background:#ff8cc6;color:#262626;border-radius:99px;padding:0 9px;font-weight:800;margin-inline-start:7px;line-height:1.6;vertical-align:middle;white-space:nowrap}
 .ch strong .up{font-size:12px}
 .ch{cursor:pointer;user-select:none}.ch:focus-visible{outline:3px solid #ffd600;outline-offset:-3px}
@@ -101,7 +106,7 @@ td a{display:inline-block;margin-inline-start:8px;font-size:12px;font-weight:400
 <body>
 <div class="wrap">
 <h1>🌸 קאלמה ספא – הקמפיינים עכשיו</h1>
-<p class="sub">פייסבוק ואינסטגרם · לא כולל גוגל · <span class="old" style="margin:0">חשבון ישן</span> = רץ בחשבון המודעות הקודם · <span class="new" style="margin:0">חשבון חדש</span> = רץ בחשבון המודעות החדש · <span class="fresh" style="margin:0">קמפיין חדש</span> = הוקם בשבוע האחרון · <span class="fresh" style="margin:0">קמפיין חדש בחשבון החדש</span> = גם וגם · 🕒 נכון ל־<b id="upd"></b></p>
+<p class="sub">פייסבוק ואינסטגרם · לא כולל גוגל · לאן המודעה מפנה: <span class="dst web" style="margin:0">🌐 לאתר</span> <span class="dst wa" style="margin:0">💬 לוואטסאפ</span> <span class="dst call" style="margin:0">📞 לשיחות</span> · <span class="fresh" style="margin:0">קמפיין חדש</span> = הוקם בשבוע האחרון · 🕒 נכון ל־<b id="upd"></b></p>
 <div class="refresh" id="refresh" hidden><button type="button" id="rbtn">🔄 עדכון נתונים</button><span id="rmsg" role="status">רק אתה רואה את הכפתור הזה</span></div>
 <div class="kpis" id="kpis"></div>
 <h2>💰 תקציב חודשי מול הוצאה</h2>
@@ -143,7 +148,9 @@ const TAGS={"120254921297830729":["kfar","poli","dan"],"120249455536220254":["po
 const money=v=>"₪"+(v>0&&v<100?v.toFixed(1):Math.round(v).toLocaleString("en-US"));
 const num=v=>v.toLocaleString("en-US");
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
-const accTag=old=>old?el("span","old","חשבון ישן"):el("span","new","חשבון חדש");
+const DST={web:"🌐 לאתר",wa:"💬 לוואטסאפ",call:"📞 לשיחות"};
+const dstOf=r=>r.d||(/וואטסאפ|whatsapp/i.test(r.n)?"wa":/שיחות|טלפון/.test(r.n)?"call":/אתר|תנועה/.test(r.n)?"web":null);
+const dstTag=d=>el("span","dst "+d,DST[d]);
 const budget=gs=>gs.reduce((s,g)=>s+g.bud,0);
 const count=gs=>new Set(gs.map(g=>g.c)).size;
 const gS=k=>D.groups.filter(g=>g.k===k).reduce((s,g)=>s+g.s[3],0);
@@ -185,10 +192,10 @@ function showAd(n,im){let lb=document.getElementById("lb");if(!lb){lb=el("div");
  lb.replaceChildren();const h=el("div","lbh");h.append(el("span",null,n),el("button",null,"✕ סגירה"));lb.append(h);
  if(/סרטון/.test(n))lb.append(el("small",null,"🎬 זו מודעת וידאו, מוצגת תמונה מתוכה"));
  im.forEach(src=>{const i=document.createElement("img");i.src=src;i.alt=n;i.loading="lazy";lb.append(i)});lb.classList.add("on");lb.scrollTop=0}
-function row(r,old){
+function row(r,mixed){
  const tr=el("tr");
  const name=el("td",null,r.n);
- name.append(accTag(old));
+ if(mixed&&dstOf(r))name.append(dstTag(dstOf(r)));
  {const im=(window.CALMA_IMG||{})[r.n];if(im&&im.length){const a=el("a",null,"👁️ לצפייה");a.href=im[0];a.addEventListener("click",e=>{e.preventDefault();showAd(r.n,im)});name.append(a)}else if(/^https:\/\//.test(r.p)){const a=el("a",null,"👁️ לצפייה");a.href=r.p;a.target="_blank";a.rel="noopener";name.append(a)}}
  if(r.t){const x=el("div","tot");x.append(el("span",null,"👀 "+num(r.t[0])+" חשיפות"),el("span",null,"👆 "+num(r.t[1])+" לחיצות"),el("small",null,r.since?"מאז "+r.since:"מאז שעלתה"));name.append(x)}
  tr.append(name);
@@ -212,9 +219,10 @@ function draw(){
   const tags=[...new Set(gs.flatMap(g=>TAGS[g.k]||[g.b]))];
   const c=el("section","camp "+(ids.length===1?ids[0]:"multi")), ch=el("div","ch"), title=el("strong",null,"🟢 "+cname);
   const arrow=el("span","arrow",open.has(cname)?"▼":"◀");title.prepend(arrow);
-  const olds=new Set(gs.map(g=>g.old)), isNew=gs.some(g=>g.new);
-  if(isNew&&olds.size===1&&olds.has(0))title.append(el("span","fresh","קמפיין חדש בחשבון החדש"));
-  else{olds.forEach(o=>title.append(accTag(o)));if(isNew)title.append(el("span","fresh","קמפיין חדש"))}
+  const isNew=gs.some(g=>g.new);
+  const dsts=[...new Set(gs.flatMap(g=>g.ads.map(dstOf)).filter(Boolean))].sort((a,b)=>Object.keys(DST).indexOf(a)-Object.keys(DST).indexOf(b));
+  dsts.forEach(d=>title.append(dstTag(d)));
+  if(isNew)title.append(el("span","fresh","קמפיין חדש"));
   const up=gs.map(g=>g.up).filter(Boolean).sort((a,b)=>a.split(".").reverse().map(x=>x.padStart(2,"0")).join("").localeCompare(b.split(".").reverse().map(x=>x.padStart(2,"0")).join("")))[0];
   if(up)title.append(el("span","up","עלה בתאריך "+up));
   const chips=el("span","chips");
@@ -228,7 +236,7 @@ function draw(){
    const t=el("table"),th=el("thead"),hr=el("tr");
    (per===null?["מודעה"]:["מודעה","💰 הוצאה "+P[per][0],"👀 חשיפות","👆 לחיצות","💬 שיחות","📞 טלפון","📝 לידים","🎯 עלות לפנייה"]).forEach(x=>hr.append(el("th",null,x)));
    th.append(hr);const tb=el("tbody");
-   g.ads.slice().sort((a,b)=>b.m[3][0]-a.m[3][0]).forEach(r=>tb.append(row(r,g.old)));
+   g.ads.slice().sort((a,b)=>b.m[3][0]-a.m[3][0]).forEach(r=>tb.append(row(r,dsts.length>1)));
    t.append(th,tb);sec.append(bt,t);body.append(sec)});
   c.append(body);
   body.hidden=!open.has(cname);
