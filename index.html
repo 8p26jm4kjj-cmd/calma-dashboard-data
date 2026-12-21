@@ -149,7 +149,7 @@ const money=v=>"₪"+(v>0&&v<100?v.toFixed(1):Math.round(v).toLocaleString("en-U
 const num=v=>v.toLocaleString("en-US");
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const DST={web:"🌐 לאתר",wa:"💬 לוואטסאפ",call:"📞 לשיחות"};
-const dstOf=r=>r.d||(/וואטסאפ|whatsapp/i.test(r.n)?"wa":/שיחות|טלפון/.test(r.n)?"call":/אתר|תנועה/.test(r.n)?"web":null);
+const dstOf=r=>DST[r.d]?r.d:null;
 const dstTag=d=>el("span","dst "+d,DST[d]);
 const budget=gs=>gs.reduce((s,g)=>s+g.bud,0);
 const count=gs=>new Set(gs.map(g=>g.c)).size;
