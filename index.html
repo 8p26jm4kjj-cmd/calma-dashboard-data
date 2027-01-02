@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>דשבורד קאלמה</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;600;800;900&display=swap">
+<style>
+:root{color-scheme:light}*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:#f7f5f0;color:#262626;font:16px/1.5 Heebo,sans-serif}
+main{width:100%;max-width:400px;background:#fff;border:1px solid #d5d1c6;border-top:7px solid #b5677a;border-radius:20px;padding:30px 24px;text-align:center}
+.ic{font-size:42px;line-height:1}h1{font-size:24px;font-weight:900;line-height:1.2;margin:10px 0 4px;color:#2d4254}p{margin:0 0 18px;color:#6d6a63}
+label{display:block;text-align:start;font-weight:600;font-size:14px;margin-bottom:5px}
+.pw{display:flex;gap:6px}#p{flex:1;min-width:0;font:inherit;font-size:17px;padding:11px 13px;border:1.5px solid #a9a393;border-radius:12px;background:#fff;color:#262626}
+.pw button{font:inherit;font-size:20px;width:48px;border:1.5px solid #a9a393;border-radius:12px;background:#fff;cursor:pointer}
+.rem{display:flex;align-items:center;gap:9px;margin:14px 0;font-weight:400;font-size:15px;cursor:pointer}.rem input{width:20px;height:20px;accent-color:#2d4254;margin:0}
+#go{width:100%;font:inherit;font-weight:800;font-size:17px;min-height:48px;border:0;border-radius:12px;background:#2d4254;color:#fff;cursor:pointer}#go:disabled{opacity:.6;cursor:default}
+:focus-visible{outline:3px solid #e0a458;outline-offset:2px}
+#m{min-height:1.5em;margin:12px 0 0;color:#b3261e;font-weight:600;font-size:15px}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<div class="ic" aria-hidden="true">🌸</div>
+<h1>הקמפיינים של קאלמה</h1>
+<p id="s">טוען…</p>
+<form id="f" hidden>
+<label for="p">סיסמה</label>
+<div class="pw"><input id="p" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" dir="auto" required><button type="button" id="eye" aria-label="הצגת הסיסמה">👁️</button></div>
+<label class="rem"><input type="checkbox" id="r" checked>זכור אותי במכשיר הזה</label>
+<button id="go">כניסה</button>
+</form>
+<div id="m" role="alert"></div>
+</main>
+<script>
+// Everything on the dashboard is encrypted. The password never leaves this device: it only unlocks the key that opens the data.
+(()=>{
+const $=i=>document.getElementById(i), sub=crypto.subtle, b=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)), RSA={name:"RSA-OAEP",hash:"SHA-256"};
+const get=async f=>{const r=await fetch(f+"?v="+Date.now(),{cache:"no-store"});if(!r.ok)throw Error("net");return r.json()};
+const db=(mode,fn)=>new Promise((ok,no)=>{const o=indexedDB.open("calma-dash",1);o.onupgradeneeded=()=>o.result.createObjectStore("k");o.onerror=()=>no(o.error);
+ o.onsuccess=()=>{const t=o.result.transaction("k",mode),q=fn(t.objectStore("k"));t.oncomplete=()=>{o.result.close();ok(q.result)};t.onerror=()=>no(t.error)}});
+const open=async(x,key)=>{const k=await sub.importKey("raw",await sub.decrypt(RSA,key,b(x.k)),"AES-GCM",false,["decrypt"]);
+ const z=await sub.decrypt({name:"AES-GCM",iv:b(x.iv)},k,b(x.ct));
+ return new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream("gzip"))).text()};
+const show=async(key,K)=>{const [pg,dt]=await Promise.all([get("page.enc.json"),get("data.enc.json")]);if(pg.kid!==K.kid||dt.kid!==K.kid)throw Error("net");
+ const [html,js]=await Promise.all([open(pg,key),open(dt,key)]);
+ window.calmaLock=async()=>{try{await db("readwrite",s=>s.clear())}catch(e){}location.reload()};
+ const out=html.replace("<!--DATA-->",()=>"<script>"+js.replace(/<\/(script)/gi,"<\\/$1")+"<\/script>");
+ document.open();document.write(out);document.close()};
+const ask=t=>{$("s").textContent=t||"הזינו את הסיסמה כדי לראות את הדשבורד";$("f").hidden=false;$("p").focus()};
+const NET="לא הצלחתי לטעון את הדשבורד. בדקו את החיבור לאינטרנט ורעננו את העמוד.";
+(async()=>{
+ let K;try{K=await get("key.json")}catch(e){$("s").textContent="";$("m").textContent=NET;return}
+ let s=null;try{s=await db("readonly",o=>o.get("key"))}catch(e){}
+ if(s&&s.kid===K.kid){try{await show(s.key,K);return}catch(e){if(e.message==="net"||e.name==="TypeError"){$("s").textContent="";$("m").textContent=NET;return}}}
+ ask(s&&s.kid!==K.kid?"הסיסמה הוחלפה. הזינו את הסיסמה החדשה":"");
+ $("eye").onclick=()=>{const t=$("p").type==="password";$("p").type=t?"text":"password";$("eye").setAttribute("aria-label",t?"הסתרת הסיסמה":"הצגת הסיסמה")};
+ $("f").onsubmit=async e=>{e.preventDefault();$("go").disabled=true;$("m").textContent="";$("go").textContent="פותח…";let key;
+  try{const pw=await sub.importKey("raw",new TextEncoder().encode($("p").value.normalize("NFC").trim()),"PBKDF2",false,["deriveKey"]);
+   const w=await sub.deriveKey({name:"PBKDF2",hash:"SHA-256",salt:b(K.salt),iterations:K.iter},pw,{name:"AES-GCM",length:256},false,["decrypt"]);
+   key=await sub.importKey("pkcs8",await sub.decrypt({name:"AES-GCM",iv:b(K.iv)},w,b(K.priv)),RSA,false,["decrypt"]);
+   if($("r").checked)try{await db("readwrite",o=>o.put({kid:K.kid,key},"key"))}catch(e){}
+  }catch(e){$("m").textContent="הסיסמה לא נכונה. נסו שוב";$("p").select()}
+  if(key)try{await show(key,K);return}catch(e){$("m").textContent=NET}
+  $("go").disabled=false;$("go").textContent="כניסה"};
+})();
+})();
+</script>
+</body>
+</html>
